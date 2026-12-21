@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate single-file site (privacy invariants)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${{ github.repository }}/contents/docs/index.html?ref=${{ github.sha }}" \
+            -H "Accept: application/vnd.github.raw" > index.html
+          test -s index.html
+          ! grep -q "fonts.googleapis.com" index.html
+          ! grep -q "fonts.gstatic.com" index.html
+          ! grep -qE "fetch\(|XMLHttpRequest|WebSocket|sendBeacon" index.html
+          ids=$(grep -oE '\b[0-9]{14}\b' index.html | sort -u || true)
+          for id in $ids; do
+            case "$id" in
+              30001010100012|30506150200020|29003202100030|31012318800045|30001010100019) ;;
+              *) echo "Unexpected 14-digit number in site: $id"; exit 1 ;;
+            esac
+          done
+          echo "Privacy invariants OK"
