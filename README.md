@@ -43,7 +43,7 @@
 
 ## English
 
-**Hawiyya** is an instant analyzer for the 14-digit Egyptian national ID that runs entirely in your browser. Your ID is never sent to or stored on any server — even the fonts are embedded in the file, so the page makes zero network requests and works offline.
+**Hawiyya** is an instant analyzer for the 14-digit Egyptian national ID that runs entirely in your browser. Your ID is never sent to or stored on any server — even the fonts are embedded in the file, so the page makes zero network requests and works offline once loaded, or from a saved copy of the single file.
 
 ### Features
 
