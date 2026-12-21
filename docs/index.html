@@ -1849,6 +1849,12 @@
        ============================================================ */
     :root, html[data-theme="light"] { --brand-yellow: #FACC15; --petroleum: #0E7490; }
     html[data-theme="dark"] { --brand-yellow: #FDE047; --petroleum: #22D3EE; }
+    /* Arabic glyph ink (deep descenders) exceeds tight line boxes, and Chrome
+       clips selected text to the line box — parts of letters vanished on
+       selection. Arabic headings get a line-height that contains the ink. */
+    html[dir="rtl"] .hero-title { line-height: 1.8; }
+    html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] h4 { line-height: 1.8; }
+    html[dir="rtl"] .brand-name { line-height: 1.6; }
     html { color-scheme: light; }
     html[data-theme="dark"] { color-scheme: dark; }
     * { -webkit-tap-highlight-color: transparent; }
