@@ -4,6 +4,10 @@ All notable changes to Hawiyya are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Fixed
+- Arabic heading text no longer clips on selection (line-height contains glyph ink).
+- Compare inputs gained labels and privacy attributes; history chips no longer carry full IDs in the DOM; stored history is validated on load; CSP meta enforces zero network requests; footer links to the repo.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

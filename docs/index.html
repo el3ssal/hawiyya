@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>هويّة | مُحلّل الرقم القومي المصري</title>
   <meta name="description" content="تحليل فوري ومينيمال للرقم القومي المصري، عمرك الدقيق بالسنين والشهور والأيام، التاريخ الهجري، الإثبات الرياضي، مقارنة رقمين، وتصدير بطاقات PNG محليًا داخل متصفحك." />
@@ -2298,6 +2299,7 @@
   <footer class="site-footer">
     <div class="container">
       هويّة — تحليل محلي 100% داخل متصفحك. الفحص يثبت السلامة التركيبية والرياضية فقط ولا يغني عن التحقق الرسمي من السجل المدني.
+      <div style="margin-top:8px;"><a href="https://github.com/el3ssal/hawiyya" target="_blank" rel="noopener" style="color:var(--accent);">GitHub — el3ssal/hawiyya</a></div>
     </div>
   </footer>
 
@@ -2585,20 +2587,7 @@
 
       function animateCountUp(el, target) {
         // Age figures are facts: show the correct value immediately, never a mid-count number.
-        if (el) { el.textContent = String(target); return; }
-        if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          if (el) el.textContent = String(target);
-          return;
-        }
-        const dur = 420;
-        const start = performance.now();
-        function step(now) {
-          const p = Math.min(1, (now - start) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = String(Math.round(target * eased));
-          if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
+        if (el) el.textContent = String(target);
       }
 
       async function realPasteInto(inputEl, btnEl, lblEl, onDone) {
@@ -2706,7 +2695,7 @@
         }
         try {
           const parsed = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-          state.history = Array.isArray(parsed) ? parsed.slice(0, 10) : [];
+          state.history = Array.isArray(parsed) ? parsed.filter(it => it && /^\d{14}$/.test(it.id)).slice(0, 10) : [];
         } catch (_) {
           state.history = [];
         }
@@ -2744,22 +2733,22 @@
           return;
         }
         bar.classList.remove('hidden');
-        list.innerHTML = state.history.map(it => `
+        list.innerHTML = state.history.map((it, idx) => `
           <div class="hist-chip">
-            <button type="button" class="hist-load" data-load-id="${it.id}">
+            <button type="button" class="hist-load" data-load-idx="${idx}">
               <span class="mono" style="font-weight:700;">${maskId(it.id, state.historyMasked)}</span>
               <span style="color:var(--text-muted); font-size:0.7rem;">${GOV_MAP[it.govCode] ? govName(GOV_MAP[it.govCode]) : (it.gov || it.govCode || '')} · ${String(it.date || '').slice(0, 4)}</span>
             </button>
-            <button type="button" class="hist-del" data-del-id="${it.id}" aria-label="${t('حذف', 'Delete')}">×</button>
+            <button type="button" class="hist-del" data-del-idx="${idx}" aria-label="${t('حذف', 'Delete')}">×</button>
           </div>
         `).join('');
 
-        list.querySelectorAll('[data-load-id]').forEach(btn => {
-          btn.addEventListener('click', () => setMainValue(btn.dataset.loadId));
+        list.querySelectorAll('[data-load-idx]').forEach(btn => {
+          btn.addEventListener('click', () => { const it = state.history[Number(btn.dataset.loadIdx)]; if (it) setMainValue(it.id); });
         });
-        list.querySelectorAll('[data-del-id]').forEach(btn => {
+        list.querySelectorAll('[data-del-idx]').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.history = state.history.filter(x => x.id !== btn.dataset.delId);
+            state.history = state.history.filter((x, i) => i !== Number(btn.dataset.delIdx));
             saveHistory();
             renderHistory();
           });
@@ -3099,8 +3088,8 @@
             <div class="cmd-shell">
               <div class="cmd-row">
                 <button type="button" class="cmd-paste" data-role="paste"><span data-role="plbl">${t('لصق','Paste')}</span></button>
-                <input type="text" class="cmd-input" style="font-size:1.15rem; letter-spacing:0.1em;" maxlength="14" inputmode="numeric" dir="ltr" placeholder="${placeholder}" data-role="inp" />
-                <button type="button" class="cmd-clear is-hidden" data-role="clr">×</button>
+                <input type="text" class="cmd-input" style="font-size:1.15rem; letter-spacing:0.1em;" maxlength="14" inputmode="numeric" dir="ltr" autocomplete="off" spellcheck="false" aria-label="${title}" placeholder="${placeholder}" data-role="inp" />
+                <button type="button" class="cmd-clear is-hidden" data-role="clr" aria-label="${t('مسح الرقم', 'Clear ID')}">×</button>
               </div>
               <div class="progress-track"><div class="progress-fill" data-role="prog"></div></div>
             </div>
