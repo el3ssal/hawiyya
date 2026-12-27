@@ -561,6 +561,12 @@
       color: var(--err-text);
     }
 
+    .pill.is-warn {
+      background: var(--warn-bg, var(--err-bg));
+      border-color: var(--warn-border, var(--err-border));
+      color: var(--warn-text);
+    }
+
     /* ============================================================
        7. WORKSPACE A — ANALYZER (ZEN COMMAND CENTER)
        ============================================================ */
@@ -920,6 +926,15 @@
 
     .cal-cell.is-err .cal-val {
       color: var(--err-text) !important;
+    }
+
+    .cal-cell.is-warn {
+      border-color: var(--warn-border, var(--err-border)) !important;
+      background: var(--warn-bg, var(--err-bg)) !important;
+    }
+
+    .cal-cell.is-warn .cal-val {
+      color: var(--warn-text) !important;
     }
 
     /* Bottom Brackets Row on Caliper */
@@ -2552,7 +2567,12 @@
         let expected = 11 - rem;
         if (expected > 9) expected = expected - 10;
         const checkValid = enteredCheck === expected;
-        if (!checkValid) {
+        // Remainder 0/1 is the undocumented edge case: the mapped expected
+        // digit (1 for rem 0, 0 for rem 1) may not be how genuinely issued
+        // numbers were handled, so a mismatch there is a warning to review,
+        // never a hard "invalid" verdict.
+        const checkWarning = !checkValid && rem <= 1;
+        if (!checkValid && !checkWarning) {
           badSegs.add('check');
         }
 
@@ -2580,7 +2600,7 @@
           genderLabel: isMale ? t('ذكر', 'Male') : t('أنثى', 'Female'),
           enteredCheck, expected, products, sum, rem,
           rawDiff: 11 - rem,
-          checkValid, errors, badSegs,
+          checkValid, checkWarning, errors, badSegs,
           isFullyValid: errors.length === 0 && checkValid
         };
       }
@@ -2808,12 +2828,14 @@
         const statusClass = res.errors.length > 0 ? 'is-err' : (!res.checkValid ? 'is-warn' : 'is-ok');
         const statusTitle = res.errors.length > 0
           ? t('يوجد خطأ في تركيب الرقم القومي', 'There is an error in this ID structure')
-          : (!res.checkValid ? t(`خطأ في رقم التحقق — المدخل ${res.enteredCheck} والمتوقع ${res.expected}`, `Check-digit error — entered ${res.enteredCheck}, expected ${res.expected}`) : t('سليم تركيبيًا ورياضيًا', 'Structurally and mathematically valid'));
+          : (res.checkWarning ? t(`تحذير في رقم التحقق — المدخل ${res.enteredCheck} والمتوقع ${res.expected}، لكن باقي القسمة ${res.rem} حالة حدية غير موثقة رسميًا، فراجع الرقم بدل اعتبار البطاقة غير صالحة`, `Check-digit warning — entered ${res.enteredCheck}, expected ${res.expected}, but remainder ${res.rem} is an undocumented edge case, so review the number rather than treating the card as invalid`)
+          : (!res.checkValid ? t(`خطأ في رقم التحقق — المدخل ${res.enteredCheck} والمتوقع ${res.expected}`, `Check-digit error — entered ${res.enteredCheck}, expected ${res.expected}`) : t('سليم تركيبيًا ورياضيًا', 'Structurally and mathematically valid')));
 
         const cellsHtml = res.digits.map((d, i) => {
           const seg = segOfIndex(i);
           const isErr = res.badSegs.has(seg);
-          return `<div class="cal-cell ${isErr ? 'is-err' : ''}" data-seg="${seg}" tabindex="0"><span class="cal-idx">${i + 1}</span><span class="cal-val">${d}</span></div>`;
+          const isWarn = res.checkWarning && seg === 'check';
+          return `<div class="cal-cell ${isErr ? 'is-err' : (isWarn ? 'is-warn' : '')}" data-seg="${seg}" tabindex="0"><span class="cal-idx">${i + 1}</span><span class="cal-val">${d}</span></div>`;
         }).join('');
 
         const circ = 2 * Math.PI * 46;
@@ -2938,9 +2960,9 @@
             <article class="card b-card" data-seg="check">
               <div class="b-head">
                 <span class="b-label">${t('رقم التحقق (Check Digit)','Check digit')}</span>
-                <span class="b-code">${res.checkValid ? t('مطابق','Match') : t('غير مطابق','Mismatch')}</span>
+                <span class="b-code">${res.checkValid ? t('مطابق','Match') : (res.checkWarning ? t('تحذير — حالة حدية','Warning — edge case') : t('غير مطابق','Mismatch'))}</span>
               </div>
-              <div class="b-val mono" style="color:${res.checkValid ? 'var(--ok-text)' : 'var(--err-text)'};">${res.enteredCheck} <span style="font-size:0.85rem; color:var(--text-muted);">/ ${t('المتوقع','expected')} ${res.expected}</span></div>
+              <div class="b-val mono" style="color:${res.checkValid ? 'var(--ok-text)' : (res.checkWarning ? 'var(--warn-text)' : 'var(--err-text)')};">${res.enteredCheck} <span style="font-size:0.85rem; color:var(--text-muted);">/ ${t('المتوقع','expected')} ${res.expected}</span></div>
               <div style="margin-top:8px;">
                 <button type="button" class="btn-secondary" id="toggleMathBtn" style="padding:5px 11px; font-size:0.74rem; width:100%;">${t('اعرض الإثبات الرياضي','Show the math proof')}</button>
               </div>
@@ -2960,7 +2982,7 @@
                     <span style="color:var(--text-muted);">|</span>
                     <span>11 − ${res.rem} = ${res.rawDiff}${res.rawDiff > 9 ? ` → ${res.expected}` : ''}</span>
                     <span style="color:var(--text-muted);">|</span>
-                    <span style="color:${res.checkValid ? 'var(--ok-text)' : 'var(--err-text)'};">${t('المدخل:','Entered:')} ${res.enteredCheck}</span>
+                    <span style="color:${res.checkValid ? 'var(--ok-text)' : (res.checkWarning ? 'var(--warn-text)' : 'var(--err-text)')};">${t('المدخل:','Entered:')} ${res.enteredCheck}</span>
                   </div>
                   ${remNote}
                 </div>
@@ -3129,10 +3151,10 @@
         if (clean.length === 14) {
           const res = parseId(clean);
           target.parsed = res;
-          prog.style.background = res.isFullyValid ? 'var(--accent)' : 'var(--err-solid)';
+          prog.style.background = res.isFullyValid ? 'var(--accent)' : (res.checkWarning && res.errors.length === 0 ? 'var(--warn-text)' : 'var(--err-solid)');
           out.innerHTML = `
             <div style="margin-top:12px;">
-              <span class="pill ${res.isFullyValid ? 'is-accent' : 'is-err'}">${res.isFullyValid ? t('سليم تركيبيًا ورياضيًا','Structurally and mathematically valid') : (res.errors[0] || t(`خطأ تحقق (المتوقع ${res.expected})`, `Check error (expected ${res.expected})`))}</span>
+              <span class="pill ${res.isFullyValid ? 'is-accent' : (res.checkWarning && res.errors.length === 0 ? 'is-warn' : 'is-err')}">${res.isFullyValid ? t('سليم تركيبيًا ورياضيًا','Structurally and mathematically valid') : (res.errors[0] || (res.checkWarning ? t(`تحذير تحقق — حالة حدية (المتوقع ${res.expected})`, `Check warning — edge case (expected ${res.expected})`) : t(`خطأ تحقق (المتوقع ${res.expected})`, `Check error (expected ${res.expected})`)))}</span>
             </div>
             <div class="mini-data-grid">
               <div class="mini-kv"><div class="mini-k">${t('الميلاد الميلادي','Gregorian birth')}</div><div class="mini-v">${res.dateValid ? `${res.dayName} · ${res.gregNum}` : t('غير صالح','Invalid')}</div></div>
