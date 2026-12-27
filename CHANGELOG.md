@@ -5,6 +5,12 @@ All notable changes to Hawiyya are documented here. The format follows [Keep a C
 ## [Unreleased]
 
 ### Fixed
+- Check-digit remainder 0/1 mismatch is now presented as an explicit
+  warning (undocumented edge case) in the analyzer, caliper, check card,
+  math proof and compare views, instead of error wording/red styling.
+  The strict CSP (`default-src 'none'`, inline script/style only, data:
+  fonts/images, `connect-src 'none'`) was verified already present;
+  `tests/check-digit.test.mjs` locks both behaviors in.
 - Arabic heading text no longer clips on selection (line-height contains glyph ink).
 - Compare inputs gained labels and privacy attributes; history chips no longer carry full IDs in the DOM; stored history is validated on load; CSP meta enforces zero network requests; footer links to the repo.
 
